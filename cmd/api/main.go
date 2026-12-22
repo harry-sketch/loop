@@ -1,12 +1,14 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 )
 
 func main() {
@@ -37,5 +39,15 @@ func main() {
 	}()
 
 	<-done
+
+	ctx, cancelFunc := context.WithTimeout(context.Background(), 5*time.Second)
+
+	defer cancelFunc()
+
+	if serverShutdownErr := server.Shutdown(ctx); serverShutdownErr != nil {
+		log.Fatal("Error in shutdowing server")
+	}
+
+	slog.Info("Server shutdown gracefully")
 
 }
