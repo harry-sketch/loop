@@ -1,0 +1,17 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: loop-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: harsh
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: loop_db
+    volumes:
+      - loop_data:/var/lib/postgresql/data
+
+
+volumes:
+  loop_data:

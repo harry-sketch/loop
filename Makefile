@@ -5,3 +5,12 @@ build:
 
 run:build
 	@./bin/api
+
+migration-up:
+	@go run ./cmd/migrate up
+
+migration-down:
+	@go run ./cmd/migrate down
+
+
+
