@@ -3,5 +3,5 @@
 build:
 	@go build -o bin/api ./cmd/api/main.go
 
-run:
+run:build
 	@./bin/api

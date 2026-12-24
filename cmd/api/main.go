@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -11,19 +12,27 @@ import (
 	"time"
 
 	"github.com/harry-sketch/loop/internals/config"
+	"github.com/harry-sketch/loop/internals/db"
+	"github.com/harry-sketch/loop/internals/handlers"
 )
 
 func main() {
 
 	config := config.MustLoad()
 
+	_, dbErr := db.Connect(config.DATABASE_URL)
+
+	if dbErr != nil {
+		log.Fatalf("main.db.connect %v,", dbErr)
+	}
+
+	fmt.Println("Database Connected...")
+
 	router := http.NewServeMux()
 
-	router.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"status":"All OK"}`))
-	})
+	router.HandleFunc("GET /healthz", handlers.Health)
+
+	fmt.Println("Starting API Server...")
 
 	server := http.Server{
 		Addr:         ":" + config.Port,
@@ -37,7 +46,7 @@ func main() {
 
 	done := make(chan os.Signal, 1)
 
-	signal.Notify(done, syscall.SIGTERM, os.Interrupt, syscall.SIGABRT, syscall.SIGINT)
+	signal.Notify(done, syscall.SIGTERM, os.Interrupt, syscall.SIGINT)
 
 	go func() {
 		if serverErr := server.ListenAndServe(); serverErr != nil {
