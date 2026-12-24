@@ -9,9 +9,13 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/harry-sketch/loop/internals/config"
 )
 
 func main() {
+
+	config := config.MustLoad()
 
 	router := http.NewServeMux()
 
@@ -22,11 +26,14 @@ func main() {
 	})
 
 	server := http.Server{
-		Addr:    ":6969",
-		Handler: router,
+		Addr:         ":" + config.Port,
+		Handler:      router,
+		ReadTimeout:  time.Second * 10,
+		WriteTimeout: time.Second * 30,
+		IdleTimeout:  time.Second * 60,
 	}
 
-	slog.Info("Server is running")
+	slog.Info("Server is running on", "port", config.Port)
 
 	done := make(chan os.Signal, 1)
 
