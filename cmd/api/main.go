@@ -20,7 +20,7 @@ func main() {
 
 	config := config.MustLoad()
 
-	_, dbErr := db.Connect(config.DATABASE_URL)
+	db, dbErr := db.Connect(config.DATABASE_URL)
 
 	if dbErr != nil {
 		log.Fatalf("main.db.connect %v,", dbErr)
@@ -31,6 +31,7 @@ func main() {
 	router := http.NewServeMux()
 
 	router.HandleFunc("GET /healthz", handlers.Health)
+	router.HandleFunc("GET /", handlers.List(db))
 
 	fmt.Println("Starting API Server...")
 
