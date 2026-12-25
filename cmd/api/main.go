@@ -28,10 +28,13 @@ func main() {
 
 	fmt.Println("Database Connected...")
 
+	lh := handlers.NewListingHandler(db)
+
 	router := http.NewServeMux()
 
 	router.HandleFunc("GET /healthz", handlers.Health)
-	router.HandleFunc("GET /", handlers.List(db))
+	router.HandleFunc("GET /listings", lh.List)
+	router.HandleFunc("DELETE /listings/{id}", lh.Delete)
 
 	fmt.Println("Starting API Server...")
 
