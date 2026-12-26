@@ -28,6 +28,8 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	logger := lh.logger
 
+	requestId := middleware.RequestIdFromConext(ctx)
+
 	rows, rowsErr := lh.db.QueryContext(ctx, `SELECT id, title, description, price, city, created_at
 			 FROM listings
 			 ORDER BY created_at DESC
@@ -49,7 +51,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 		scanErr := rows.Scan(&list.ID, &list.Title, &list.Description, &list.Price, &list.City, &list.Created_at)
 
 		if scanErr != nil {
-			logger.Error("rows.scan", "error:", scanErr)
+			logger.Error("failed to query listings", "error:", scanErr)
 			httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
 			return
 		}
@@ -61,7 +63,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	err := rows.Err()
 
 	if err != nil {
-		logger.Error("internal server error", "err:", err)
+		lh.logger.Error("failed to insert listing", "requestId:", requestId, "err:", err)
 		httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
 		return
 	}
@@ -95,4 +97,47 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {}
+func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
+	var listing types.Listing
+
+	ctx := r.Context()
+
+	requestId := middleware.RequestIdFromConext(ctx)
+
+	if parsingErr := json.NewDecoder(r.Body).Decode(&listing); parsingErr != nil {
+		lh.logger.Error("parsing failed", "requestId:", requestId, "err:", parsingErr)
+		httpError.Error(w, http.StatusBadRequest, "Invalid Body", httpError.CodeMalformedJson)
+		return
+	}
+
+	row := lh.db.QueryRowContext(ctx,
+		`INSERT INTO listings (title, description, price, city) VALUES ($1, $2, $3, $4) RETURNING id`,
+		listing.Title, listing.Description, listing.Price, listing.City)
+
+	var listingId string
+
+	scanErr := row.Scan(&listingId)
+
+	if scanErr != nil {
+		lh.logger.Error("failed to insert listing", "requestId:", requestId, "err:", scanErr)
+		httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
+		return
+	}
+
+	err := row.Err()
+
+	if err != nil {
+		lh.logger.Error("internal server error", "requestId:", requestId, "err:", err)
+		httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
+		return
+	}
+
+	lh.logger.Info("Listing created", "requestId:", requestId, "listing_id", listingId)
+
+	w.Header().Set("Content-Type", "application/json")
+
+	w.WriteHeader(http.StatusCreated)
+
+	json.NewEncoder(w).Encode(map[string]string{"listingId": listingId})
+
+}

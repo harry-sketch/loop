@@ -19,6 +19,7 @@ var (
 	CodeNotFound         = Code{value: "not_found"}
 	CodeInvalidID        = Code{value: "invalid_id"}
 	CodeInternalError    = Code{value: "internal_error"}
+	CodeBadRequest       = Code{value: "bad_request"}
 )
 
 type errorResponse struct {

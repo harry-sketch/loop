@@ -44,6 +44,7 @@ func main() {
 	router.HandleFunc("GET /healthz", handlers.Health)
 	router.HandleFunc("GET /listings", lh.List)
 	router.HandleFunc("DELETE /listings/{id}", lh.Delete)
+	router.HandleFunc("POST /listings", lh.Create)
 
 	fmt.Println("Starting API Server...")
 
