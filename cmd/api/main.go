@@ -28,7 +28,15 @@ func main() {
 
 	fmt.Println("Database Connected...")
 
-	lh := handlers.NewListingHandler(db)
+	logHandler := slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
+		AddSource: true,
+		Level:     slog.LevelInfo,
+	})
+
+	logger := slog.New(logHandler)
+	slog.SetDefault(logger)
+
+	lh := handlers.NewListingHandler(db, logger)
 
 	router := http.NewServeMux()
 

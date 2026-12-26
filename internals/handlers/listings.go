@@ -3,24 +3,28 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net/http"
 
 	"github.com/harry-sketch/loop/internals/types"
 )
 
 type ListingHandler struct {
-	db *sql.DB
+	db     *sql.DB
+	logger *slog.Logger
 }
 
-func NewListingHandler(db *sql.DB) ListingHandler {
+func NewListingHandler(db *sql.DB, logger *slog.Logger) ListingHandler {
 	return ListingHandler{
 		db,
+		logger,
 	}
 }
 
 func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	logger := lh.logger
 
 	rows, rowsErr := lh.db.QueryContext(ctx, `SELECT id, title, description, price, city, created_at
 			 FROM listings
@@ -28,7 +32,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 			 LIMIT 100`)
 
 	if rowsErr != nil {
-		log.Printf("db.query: %v", rowsErr)
+		logger.Error("db.queryContext", "row:error:", rowsErr)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -43,7 +47,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 		scanErr := rows.Scan(&list.ID, &list.Title, &list.Description, &list.Price, &list.City, &list.Created_at)
 
 		if scanErr != nil {
-			log.Printf("rows.scan: %v", scanErr)
+			logger.Error("rows.scan", "error:", scanErr)
 			http.Error(w, "internal server error", http.StatusInternalServerError)
 			return
 		}
@@ -55,7 +59,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 	err := rows.Err()
 
 	if err != nil {
-		log.Printf("rows.err: %v", err)
+		logger.Error("internal server error", "err:", err)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -69,13 +73,14 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	logger := lh.logger
 
 	deleteId := r.PathValue("id")
 
 	_, deleteErr := lh.db.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, deleteId)
 
 	if deleteErr != nil {
-		log.Printf("delete.exec: %v", deleteErr)
+		logger.Error("delete failed", "listing_id:", deleteId, "err:", deleteErr)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
