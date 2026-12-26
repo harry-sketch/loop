@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	httpError "github.com/harry-sketch/loop/internals/httperror"
 	"github.com/harry-sketch/loop/internals/middleware"
 	"github.com/harry-sketch/loop/internals/types"
 )
@@ -34,7 +35,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	if rowsErr != nil {
 		logger.Error("db.queryContext", "row:error:", rowsErr)
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
 		return
 	}
 
@@ -49,7 +50,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 		if scanErr != nil {
 			logger.Error("rows.scan", "error:", scanErr)
-			http.Error(w, "internal server error", http.StatusInternalServerError)
+			httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
 			return
 		}
 
@@ -61,7 +62,7 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		logger.Error("internal server error", "err:", err)
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		httpError.Error(w, http.StatusInternalServerError, "internal server error", httpError.CodeInternalError)
 		return
 	}
 
@@ -87,7 +88,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 
 	if deleteErr != nil {
 		logger.Error("delete failed", "listing_id:", deleteId, "requestId:", requestId, "err:", deleteErr)
-		http.Error(w, "internal server error", http.StatusInternalServerError)
+		httpError.Error(w, http.StatusInternalServerError, "Something went wrong", httpError.CodeInternalError)
 		return
 	}
 
