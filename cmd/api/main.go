@@ -14,6 +14,7 @@ import (
 	"github.com/harry-sketch/loop/internals/config"
 	"github.com/harry-sketch/loop/internals/db"
 	"github.com/harry-sketch/loop/internals/handlers"
+	"github.com/harry-sketch/loop/internals/middleware"
 )
 
 func main() {
@@ -46,9 +47,11 @@ func main() {
 
 	fmt.Println("Starting API Server...")
 
+	handler := middleware.RequestId(router)
+
 	server := http.Server{
 		Addr:         ":" + config.Port,
-		Handler:      router,
+		Handler:      handler,
 		ReadTimeout:  time.Second * 10,
 		WriteTimeout: time.Second * 30,
 		IdleTimeout:  time.Second * 60,

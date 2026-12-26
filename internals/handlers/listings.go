@@ -73,6 +73,9 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 
 func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+
+	requestId := ctx.Value("requestContextId").(string)
+
 	logger := lh.logger
 
 	deleteId := r.PathValue("id")
@@ -80,7 +83,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	_, deleteErr := lh.db.ExecContext(ctx, `DELETE FROM listings WHERE id = $1`, deleteId)
 
 	if deleteErr != nil {
-		logger.Error("delete failed", "listing_id:", deleteId, "err:", deleteErr)
+		logger.Error("delete failed", "listing_id:", deleteId, "requestId:", requestId, "err:", deleteErr)
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
