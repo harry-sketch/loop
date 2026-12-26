@@ -34,3 +34,8 @@ func RequestId(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r.WithContext(context))
 	})
 }
+
+func RequestIdFromConext(ctx context.Context) string {
+	requestId := ctx.Value(requestCtxKeY).(string)
+	return requestId
+}

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/harry-sketch/loop/internals/middleware"
 	"github.com/harry-sketch/loop/internals/types"
 )
 
@@ -74,7 +75,9 @@ func (lh ListingHandler) List(w http.ResponseWriter, r *http.Request) {
 func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	requestId := ctx.Value("requestContextId").(string)
+	requestCtxKeY := middleware.RequestIdFromConext(ctx)
+
+	requestId := ctx.Value(requestCtxKeY).(string)
 
 	logger := lh.logger
 
