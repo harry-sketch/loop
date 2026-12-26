@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	httpError "github.com/harry-sketch/loop/internals/httperror"
+	"github.com/harry-sketch/loop/internals/httpError"
 	"github.com/harry-sketch/loop/internals/middleware"
 	"github.com/harry-sketch/loop/internals/types"
 )
