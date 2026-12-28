@@ -98,7 +98,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var listing types.Listing
+	var listing types.CreateListingRequest
 
 	ctx := r.Context()
 
@@ -111,12 +111,12 @@ func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
 	}
 
 	row := lh.db.QueryRowContext(ctx,
-		`INSERT INTO listings (title, description, price, city) VALUES ($1, $2, $3, $4) RETURNING id`,
+		`INSERT INTO listings (title, description, price, city) VALUES ($1, $2, $3, $4) RETURNING id, title, created_at`,
 		listing.Title, listing.Description, listing.Price, listing.City)
 
-	var listingId string
+	var outputListing types.CreateListingResponse
 
-	scanErr := row.Scan(&listingId)
+	scanErr := row.Scan(&outputListing.ID, &outputListing.Title, &outputListing.Created_at)
 
 	if scanErr != nil {
 		lh.logger.Error("failed to insert listing", "requestId:", requestId, "err:", scanErr)
@@ -132,12 +132,12 @@ func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	lh.logger.Info("Listing created", "requestId:", requestId, "listing_id", listingId)
+	lh.logger.Info("Listing created", "requestId:", requestId, "listing_id", outputListing.ID)
 
 	w.Header().Set("Content-Type", "application/json")
 
 	w.WriteHeader(http.StatusCreated)
 
-	json.NewEncoder(w).Encode(map[string]string{"listingId": listingId})
+	json.NewEncoder(w).Encode(outputListing)
 
 }
