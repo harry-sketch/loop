@@ -3,6 +3,7 @@ package handlers
 import (
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 
@@ -98,7 +99,7 @@ func (lh ListingHandler) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
-	var listing types.CreateListingRequest
+	var listing CreateListingRequest
 
 	ctx := r.Context()
 
@@ -110,11 +111,19 @@ func (lh ListingHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := listing.HandleValidation(); err != nil {
+		var validationError *ValidationError
+		errors.As(err, &validationError)
+
+		httpError.ValidationError(w, http.StatusUnprocessableEntity, err.Error(), httpError.CodeValidationFailed, validationError.Field)
+		return
+	}
+
 	row := lh.db.QueryRowContext(ctx,
 		`INSERT INTO listings (title, description, price, city) VALUES ($1, $2, $3, $4) RETURNING id, title, created_at`,
 		listing.Title, listing.Description, listing.Price, listing.City)
 
-	var outputListing types.CreateListingResponse
+	var outputListing CreateListingResponse
 
 	scanErr := row.Scan(&outputListing.ID, &outputListing.Title, &outputListing.Created_at)
 
